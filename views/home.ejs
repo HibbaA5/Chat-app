@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painting Guide | AI painting tutor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8ef;color:#192b46;font:16px/1.5 Arial,sans-serif}
+main,header{width:min(920px,92%);margin:auto}
+header,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:20px 0}
+.brand{display:flex;align-items:center;gap:12px;font:bold 25px Georgia,serif;letter-spacing:-1px}
+.mark{display:flex;transform:rotate(12deg)}
+b{display:block;width:13px;height:26px;border-radius:80% 15% 75% 20%;background:#2654ab;margin-left:-2px}
+b:nth-child(2){background:#ee7045;transform:translateY(-4px)}b:last-child{background:#e8b631}
+img{display:block;width:100%;height:clamp(155px,23vw,235px);object-fit:cover;border-radius:16px}
+h1{font:normal clamp(32px,5vw,54px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:25px 0 8px}
+i{color:#204fac}
+p{margin:0 0 18px;color:#526074}
+button,select,textarea{font:inherit;color:inherit;background:transparent;border:none}
+button,select{cursor:pointer;font-size:14px}
+select,.new{border-radius:22px;padding:10px 13px;border:1px solid #cbc9bd}
+#write{border:1px solid #cac9bc;background:white;border-radius:18px;box-shadow:0 5px 15px #18345409;padding:15px 18px;margin:0 0 18px}
+textarea{display:block;width:100%;resize:vertical;min-height:54px;padding:3px;font-size:17px}
+footer{border-top:1px solid #edece4;padding-top:12px;flex-wrap:wrap}
+.send{background:#234dad;border-radius:25px;padding:13px 23px;color:white;font-weight:bold}
+.send:hover{background:#133477}
+:focus-visible{outline:2px solid #3973ba;outline-offset:2px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:34px}
+.tools button{text-align:left;border-radius:14px;padding:16px;font:20px Georgia,serif;background:#dfeaf9}
+.tools button:nth-child(2){background:#ffe2d6}.tools button:last-child{background:#f7ebc5}
+.tools button:hover,.new:hover{filter:brightness(.96);box-shadow:inset 0 0 0 1px #192b4640}
+small{display:block;font:bold 11px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px}
+section{overflow-wrap:anywhere;max-width:790px;margin:20px auto}
+article{background:#fff;border-radius:17px;padding:24px;white-space:pre-wrap;line-height:1.75}
+article small{color:#244ba4}
+.ask{margin:12px 0 14px auto;background:#dfeaf9;border-radius:16px 16px 3px 16px;width:fit-content;padding:12px 18px;max-width:90%;white-space:pre-wrap}
+@media(max-width:630px){.tools{grid-template-columns:1fr}.tools button{padding:13px;font-size:18px}small{font-size:10px}.tools small{display:inline-block;width:106px;margin:0}.brand{font-size:21px}.send{flex:auto;padding:12px}select{max-width:100%}#write{padding:12px}header{padding:15px 0}article{padding:17px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true"><b></b><b></b><b></b></span>Painting Guide</div>
+<% if(chats.length){ %><form action="/reset" method="post" onsubmit="return confirm('Start a new lesson? You will lose access to this conversation.')"><button class="new">New lesson</button></form><% }else{ %><small>AI tutor</small><% } %></header>
+<main>
+<% if(!chats.length){ %>
+<img src="/coast.png" alt="A sunlit coastal village above blue water with red poppies in front">
+<h1>What would you like to <i>paint?</i></h1>
+<p>Tell me what paints you have, or try a lesson inspired by the coast above.</p>
+<% } %>
+<% chats.forEach((chat,n)=>{ %>
+<section <%= n===chats.length-1?'id="latest"':'' %>>
+<div class="ask" dir="auto"><%= chat.user_prompt %></div>
+<article dir="auto"><small>Painting Guide &nbsp; / &nbsp; <%= chat.model %></small><%= chat.ai_response %></article>
+</section>
+<% }) %>
+<form id="write" action="/new" method="post">
+<textarea required maxlength="2000" name="prompt" rows="2" aria-label="Painting question" placeholder="<%= chats.length?'Ask about the next step…':'I have acrylics and a flat brush. Where do I start?' %>"></textarea>
+<footer><select id="model" name="model" aria-label="Gemini model">
+<% for(const m of models){ %><option value="<%= m %>" <%= selected===m?'selected':'' %>><%= m==='gemini-3.5-flash-lite'?'Gemini 3.5 Flash Lite':'Gemini 3.8 Flash' %></option><% } %>
+</select><button class="send">Ask guide</button></footer>
+</form>
+<% if(!chats.length){ %>
+<div class="tools">
+<button data-idea="Show me how to mix three shades of sea blue from the banner using acrylic paints."><small>Color mixing</small>Mix sea blues</button>
+<button data-idea="Teach me how to paint the foreground poppies in watercolor using a round brush."><small>Brushwork</small>Paint poppies</button>
+<button data-idea="Teach me to layer the coastal landscape in the banner in gouache. I am a beginner."><small>Composition</small>Layer the coast</button>
+</div>
+<% } %>
+</main>
+<script>
+const form=document.querySelector('#write'),input=form.elements.prompt;
+document.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{input.value=b.dataset.idea;form.requestSubmit()});
+form.onsubmit=()=>{
+ if(!input.value.trim()){input.value='';input.reportValidity();return false}
+ document.querySelectorAll('.tools button,.send').forEach(b=>b.disabled=true);
+ form.querySelector('.send').textContent='Thinking…';
+};
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+document.getElementById('latest')?.scrollIntoView();
+</script>
+</body></html>
